@@ -75,7 +75,10 @@ class Repository(
 
     fun marks(sem: Semester) = store("marks:${sem.id}", MarksReport.serializer(), 30) { it.marks(sem) }
 
-    val gradeSemesters get() = store("gc_sems", ListSerializer(Semester.serializer()), 12 * 60) { it.gradeCardSemesters() }
+    // a new key avoids reusing an official-only list cached before partial grade support
+    val gradeSemesters get() = store("gc_sems_partial", ListSerializer(Semester.serializer()), 12 * 60) {
+        it.gradeCardSemesters(includePartial = true)
+    }
 
     val program get() = store("program", StudentProgram.serializer(), 24 * 60) { it.program() }
 

@@ -133,7 +133,19 @@ private fun LazyListScope.overview(
 ) {
     val results = data.results
     item("stale") { StaleNotice(results, refresh) }
-    if (!resourceStates(results, refresh, empty = { it.isEmpty() }, emptyTitle = "No results yet, first semester?")) return
+    if (resourceStates(results, refresh, empty = { it.isEmpty() }, emptyTitle = "No results yet, first semester?")) {
+        resultOverview(data, credits, maxSemesters, projections)
+    }
+    semesterCards(data)
+}
+
+private fun LazyListScope.resultOverview(
+    data: Academics,
+    credits: Credits?,
+    maxSemesters: Int?,
+    projections: androidx.compose.runtime.snapshots.SnapshotStateMap<Int, Double>,
+) {
+    val results = data.results
     val real = results.data.orEmpty()
     val maxSem = maxSemesters?.takeIf { it > 0 } ?: 8
     val nextCredits = credits?.registeredCredits?.toDouble()?.takeIf { it > 0 } ?: real.lastOrNull()?.courseCredits ?: 20.0
@@ -165,8 +177,11 @@ private fun LazyListScope.overview(
             }
         }
     }
-    // semesters and grade cards used to be two lists of the same thing, now one row per semester opens its card
-    val graded = data.semesters.filter { it.result != null }
+}
+
+private fun LazyListScope.semesterCards(data: Academics) {
+    // partial cards remain accessible even before sgpa/cgpa is published
+    val graded = data.semesters.filter { it.result != null || it.grades.isNotEmpty() || it.isGradeCardComplete != null }
     if (graded.isNotEmpty()) {
         item("sems-h") { SectionHeader("Semesters") }
         group("sems", bottom = 16.dp) {
@@ -216,20 +231,32 @@ private fun Big(label: String, value: Double?, color: Color) {
 @Composable
 private fun SemesterRow(s: SemesterInfo, onClick: () -> Unit) {
     val extra = LocalExtraColors.current
-    val r = s.result ?: return
+    val r = s.result
     Surface(onClick = onClick, color = Color.Transparent) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(s.number?.let { "Semester $it" } ?: prettySemester(s.code), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "${prettySemester(s.code)} · ${fmt(r.earnedCredits)} credits",
+                    listOfNotNull(
+                        prettySemester(s.code),
+                        if (s.isGradeCardComplete == false) "Partial" else null,
+                        r?.let { "${fmt(it.earnedCredits)} credits" },
+                    ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Figure("%.1f".format(r.sgpa), "SGPA", extra.sgpa)
-            Spacer(Modifier.width(16.dp))
-            Figure("%.2f".format(r.cgpa), "CGPA", extra.cgpa)
+            if (r != null) {
+                Figure("%.1f".format(r.sgpa), "SGPA", extra.sgpa)
+                Spacer(Modifier.width(16.dp))
+                Figure("%.2f".format(r.cgpa), "CGPA", extra.cgpa)
+            } else {
+                Text(
+                    if (s.grades.isEmpty()) "No grades yet" else "${s.grades.size} grades",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Spacer(Modifier.width(4.dp))
             Ic(R.drawable.ic_chevron_right, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }

@@ -47,6 +47,22 @@ fun GradeCardScreen(route: Route.GradeCard) {
         onBack = { nav.pop() },
         onRefresh = { data.refresh() },
     ) {
+        if (sem?.isGradeCardComplete == false) {
+            item("partial") {
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    Text(
+                        "Partial grade card. The full result has not been officially released yet.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
+            }
+        }
         when {
             entries.isEmpty() && data.loading -> item("loading") { CenteredLoading() }
             entries.isEmpty() -> item("none") { MessageState(Frog.Sleep, "Grades aren't out yet") }

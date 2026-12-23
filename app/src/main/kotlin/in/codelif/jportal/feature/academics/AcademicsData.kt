@@ -20,6 +20,7 @@ data class SemesterInfo(
     val grades: List<GradeEntry>,
     val subjects: List<SubjectInfo>,
     val current: Boolean,
+    val isGradeCardComplete: Boolean? = null,
 )
 
 /** a registered subject, its L/T/P rows folded into one */
@@ -71,12 +72,13 @@ fun term(code: String): Int? {
     return m.groupValues[1].toInt() * 2 + if (m.groupValues[2] == "ODD") 1 else 0
 }
 
-private fun semesters(
+internal fun semesters(
     results: List<SemesterResult>,
     grades: Map<String, List<GradeEntry>>,
     rows: Map<String, List<SubjectFaculty>>,
     currentCode: String?,
     currentNumber: String,
+    gradeCardCompleteness: Map<String, Boolean?> = emptyMap(),
 ): List<SemesterInfo> {
     val byNumber = results.associateBy { it.semester }
     // the grade card's stynumber is just today's semester on every card, so count terms back from the current one instead
@@ -86,7 +88,7 @@ private fun semesters(
         val t = term(code) ?: return null
         return if (anchor != null && anchorNumber != null) (anchorNumber - (anchor - t)).takeIf { it > 0 } else null
     }
-    val codes = (listOfNotNull(currentCode) + rows.keys + grades.keys).distinct()
+    val codes = (listOfNotNull(currentCode) + rows.keys + grades.keys + gradeCardCompleteness.keys).distinct()
     return codes.map { code ->
         val g = grades[code].orEmpty()
         val number = numberOf(code)
@@ -97,6 +99,7 @@ private fun semesters(
             grades = g,
             subjects = fold(code, rows[code].orEmpty(), g),
             current = code == currentCode,
+            isGradeCardComplete = gradeCardCompleteness[code],
         )
     }.sortedWith(compareByDescending<SemesterInfo> { it.current }.thenByDescending { term(it.code) ?: 0 })
 }
@@ -142,8 +145,9 @@ fun rememberAcademics(repo: Repository): Academics {
     // the subjects tab recomposes on every keystroke, folding every semester again each time was most of the typing lag
     val grades = cards.mapValues { it.value.data?.entries.orEmpty() }
     val rows = regs.mapValues { it.value.data?.rows.orEmpty() }
-    val semesters = remember(results.data, grades, rows, currentCode, currentNumber) {
-        semesters(results.data.orEmpty(), grades, rows, currentCode, currentNumber)
+    val completeness = gradeSems.data.orEmpty().associate { it.code to it.isGradeCardComplete }
+    val semesters = remember(results.data, grades, rows, currentCode, currentNumber, completeness) {
+        semesters(results.data.orEmpty(), grades, rows, currentCode, currentNumber, completeness)
     }
 
     val loading = listOf(meta, gradeSems, subjSems).any { it.data == null && it.error == null } ||

@@ -21,6 +21,7 @@ android {
     namespace = "in.codelif.jportal"
     // compose 1.12 needs 37 headers to build, runtime behaviour follows targetSdk
     compileSdk = 37
+    buildToolsVersion = "37.0.0"
 
     defaultConfig {
         applicationId = "in.codelif.jportal.android"

@@ -143,7 +143,7 @@ object Demo {
 
         // results for semesters 1 to 6, the past ones oldest first
         val graded = past.indices.reversed().map { i -> sems[i + 1] to past[i].zip(grades[i]) }
-        put("gc_sems", semList, graded.map { it.first }.reversed())
+        put("gc_sems_partial", semList, graded.map { it.first.copy(isGradeCardComplete = true) }.reversed())
         var gp = 0.0
         var cr = 0.0
         val results = graded.mapIndexed { n, (sem, subjects) ->
