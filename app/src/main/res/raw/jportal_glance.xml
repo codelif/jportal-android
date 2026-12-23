@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- glance embeds the card and subject rows in frames. keep the root aliases,
+     frames and size stubs. revisit these exclusions before adding other nodes. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:discard="@layout/box_*,@layout/column_*,@layout/row_*,@layout/radio_column_*,@layout/radio_row_*,
+        @layout/glance_button*,@layout/glance_check_box*,@layout/glance_circular_progress*,
+        @layout/glance_image_*,@layout/glance_linear_progress*,@layout/glance_list*,
+        @layout/glance_radio_*,@layout/glance_switch_*,@layout/glance_swtch*,
+        @layout/glance_text*,@layout/glance_vertical_grid_*" />

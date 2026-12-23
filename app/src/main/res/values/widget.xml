@@ -1,0 +1,30 @@
+<resources>
+    <string name="widget_attendance">Attendance 4×3</string>
+    <string name="widget_attendance_wide">Attendance 5×3</string>
+    <string name="widget_description">Overall attendance and subjects below your target</string>
+    <string name="widget_heading">Attendance</string>
+    <string name="widget_overall">Overall</string>
+    <string name="widget_target">Target %1$d%%</string>
+    <string name="widget_classes">%1$d of %2$d classes</string>
+    <string name="widget_below">%1$d below target</string>
+    <string name="widget_refresh">Refresh attendance</string>
+    <string name="widget_sign_in">Sign in to JPortal</string>
+
+    <!-- launchers can be in a different night mode from the app -->
+    <color name="widget_surface_light">#FAF8FE</color>
+    <color name="widget_surface_dark">#191C20</color>
+    <color name="widget_on_surface_light">#30313A</color>
+    <color name="widget_on_surface_dark">#E3E4ED</color>
+    <color name="widget_on_surface_variant_light">#5D606A</color>
+    <color name="widget_on_surface_variant_dark">#AAABB5</color>
+    <color name="widget_accent_light">#4E5E8E</color>
+    <color name="widget_accent_dark">#BAC6EF</color>
+    <color name="widget_badge_light">#AFC0F6</color>
+    <color name="widget_badge_dark">#454F72</color>
+    <color name="widget_on_badge_light">#2E4069</color>
+    <color name="widget_on_badge_dark">#DCE3FF</color>
+    <color name="widget_warn_light">#9B6326</color>
+    <color name="widget_warn_dark">#ECB83D</color>
+    <color name="widget_error_light">#BA1A1A</color>
+    <color name="widget_error_dark">#FFB4AB</color>
+</resources>
