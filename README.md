@@ -41,17 +41,7 @@ cd jportal-android
 ./gradlew :app:assembleGithubDebug
 ```
 
-This checkout builds the sibling `../ktjiit` directory as an included build, so local library changes are included in the APK. To use the pinned submodule instead, pass `-PktjiitDir=ktjiit`.
-
-With USB debugging enabled and the phone connected and authorized:
-
-```sh
-./gradlew :app:assembleGithubDebug
-adb devices
-adb install -r app/build/outputs/apk/github/debug/app-github-debug.apk
-```
-
-The debug app installs alongside the released app. Sign in, then open Academics → Overview → Semesters to view available grades, including partial cards.
+The portal client is [ktjiit](https://github.com/codelif/ktjiit), pulled in as a submodule and an included build.
 
 There are two flavors: `github` (can check GitHub for updates, once that is switched on in settings) and `play` (can't). F-Droid ships the `github` one.
 
