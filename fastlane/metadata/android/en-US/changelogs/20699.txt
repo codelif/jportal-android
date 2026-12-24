@@ -1,0 +1,1 @@
+Academics now lists semesters newest first. Partial grade cards appear as soon as the first grade is available. quick fix:
