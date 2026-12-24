@@ -91,6 +91,8 @@ android {
     }
 
     packaging {
+        // compress native libraries in the universal apk
+        jniLibs.useLegacyPackaging = true
         resources.excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "DebugProbesKt.bin", "kotlin-tooling-metadata.json", "/META-INF/*.version")
     }
 
@@ -185,6 +187,10 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.animation)
     implementation(libs.compose.material3)
+    implementation(libs.glance.appwidget) {
+        // snapshots use the launcher's update schedule, no session worker
+        exclude(group = "androidx.work", module = "work-runtime")
+    }
     implementation(libs.activity.compose)
     implementation(libs.webkit)
     implementation(libs.profileinstaller)

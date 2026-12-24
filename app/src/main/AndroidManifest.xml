@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- exam sync, only asked for when it gets turned on -->
@@ -17,6 +18,11 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.JPortal.Starting">
+
+        <!-- snapshot composition uses neither a session receiver nor a collection service -->
+        <receiver android:name="androidx.glance.appwidget.MyPackageReplacedReceiver" tools:node="remove" />
+        <receiver android:name="androidx.glance.appwidget.UnmanagedSessionReceiver" tools:node="remove" />
+        <service android:name="androidx.glance.appwidget.GlanceRemoteViewsService" tools:node="remove" />
 
         <activity
             android:name=".MainActivity"
@@ -49,5 +55,30 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+
+        <receiver
+            android:name=".widget.AttendanceWidget"
+            android:label="@string/widget_attendance"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_attendance" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.WideAttendanceWidget"
+            android:label="@string/widget_attendance_wide"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_attendance_wide" />
+        </receiver>
+
+        <service
+            android:name=".widget.AttendanceSubjectsService"
+            android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false" />
     </application>
 </manifest>
