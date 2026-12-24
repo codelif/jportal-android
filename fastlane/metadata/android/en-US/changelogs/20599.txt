@@ -1,0 +1,1 @@
+JPortal now shows grades as they come in. Until the university releases the full result, the grade card is marked partial.
