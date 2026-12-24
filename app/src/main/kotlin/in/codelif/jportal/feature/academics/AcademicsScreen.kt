@@ -180,8 +180,7 @@ private fun LazyListScope.resultOverview(
 }
 
 private fun LazyListScope.semesterCards(data: Academics) {
-    // partial cards remain accessible even before sgpa/cgpa is published
-    val graded = data.semesters.filter { it.result != null || it.grades.isNotEmpty() || it.isGradeCardComplete != null }
+    val graded = data.semesters.gradeCards()
     if (graded.isNotEmpty()) {
         item("sems-h") { SectionHeader("Semesters") }
         group("sems", bottom = 16.dp) {
@@ -239,7 +238,7 @@ private fun SemesterRow(s: SemesterInfo, onClick: () -> Unit) {
                 Text(
                     listOfNotNull(
                         prettySemester(s.code),
-                        if (s.isGradeCardComplete == false) "Partial" else null,
+                        if (s.partial) "Partial" else null,
                         r?.let { "${fmt(it.earnedCredits)} credits" },
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
@@ -252,7 +251,7 @@ private fun SemesterRow(s: SemesterInfo, onClick: () -> Unit) {
                 Figure("%.2f".format(r.cgpa), "CGPA", extra.cgpa)
             } else {
                 Text(
-                    if (s.grades.isEmpty()) "No grades yet" else "${s.grades.size} grades",
+                    if (s.grades.size == 1) "1 grade" else "${s.grades.size} grades",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

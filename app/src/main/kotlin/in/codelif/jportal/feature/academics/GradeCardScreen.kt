@@ -47,7 +47,7 @@ fun GradeCardScreen(route: Route.GradeCard) {
         onBack = { nav.pop() },
         onRefresh = { data.refresh() },
     ) {
-        if (sem?.isGradeCardComplete == false) {
+        if (sem?.partial == true) {
             item("partial") {
                 Surface(
                     color = MaterialTheme.colorScheme.secondaryContainer,

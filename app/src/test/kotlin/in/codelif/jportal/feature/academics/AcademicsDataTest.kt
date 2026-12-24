@@ -26,6 +26,8 @@ class AcademicsDataTest {
         assertEquals(false, semester.isGradeCardComplete)
         assertNull(semester.result)
         assertTrue(semester.current)
+        assertTrue(semester.partial)
+        assertEquals(listOf(semester), data.gradeCards())
     }
 
     @Test
@@ -43,6 +45,53 @@ class AcademicsDataTest {
         assertEquals(false, semester.isGradeCardComplete)
         assertTrue(semester.grades.isEmpty())
         assertNull(semester.result)
+        assertFalse(semester.partial)
+        assertTrue(data.gradeCards().isEmpty())
+    }
+
+    @Test
+    fun `blank subject grades do not make a partial card`() {
+        val data = semesters(
+            results = emptyList(),
+            grades = mapOf("2026ODDSEM" to listOf(GradeEntry(), GradeEntry(grade = "  "))),
+            rows = emptyMap(),
+            currentCode = "2026ODDSEM",
+            currentNumber = "5",
+            gradeCardCompleteness = mapOf("2026ODDSEM" to false),
+        )
+        assertFalse(data.single().partial)
+        assertTrue(data.gradeCards().isEmpty())
+    }
+
+    @Test
+    fun `published gpa stays visible without a partial label when subject grades are missing`() {
+        val result = SemesterResult(4, sgpa = 8.5, cgpa = 8.0)
+        val data = semesters(
+            results = listOf(result),
+            grades = emptyMap(),
+            rows = emptyMap(),
+            currentCode = "2026ODDSEM",
+            currentNumber = "5",
+            gradeCardCompleteness = mapOf("2026ODDSEM" to false, "2026EVESEM" to false),
+        )
+        val card = data.gradeCards().single()
+        assertEquals(result, card.result)
+        assertFalse(card.partial)
+    }
+
+    @Test
+    fun `grade cards are newest first even when attendance points to an older semester`() {
+        val codes = listOf("2025ODDSEM", "2026EVESEM", "2026SUMMERSEM", "2026ODDSEM", "2027EVENSEM")
+        val data = semesters(
+            results = emptyList(),
+            grades = codes.associateWith { listOf(GradeEntry(grade = "A")) },
+            rows = emptyMap(),
+            currentCode = "2026EVESEM",
+            currentNumber = "4",
+        )
+        val cards = data.gradeCards()
+        assertEquals(codes.reversed(), cards.map { it.code })
+        assertEquals(listOf(6, 5, null, 4, 3), cards.map { it.number })
     }
 
     @Test

@@ -21,7 +21,9 @@ data class SemesterInfo(
     val subjects: List<SubjectInfo>,
     val current: Boolean,
     val isGradeCardComplete: Boolean? = null,
-)
+) {
+    val partial: Boolean get() = isGradeCardComplete == false && grades.isNotEmpty()
+}
 
 /** a registered subject, its L/T/P rows folded into one */
 data class SubjectInfo(
@@ -72,6 +74,15 @@ fun term(code: String): Int? {
     return m.groupValues[1].toInt() * 2 + if (m.groupValues[2] == "ODD") 1 else 0
 }
 
+private val SUMMER = Regex("""(\d{4})(?:SUM|SUMMER)SEM""", RegexOption.IGNORE_CASE)
+
+internal fun List<SemesterInfo>.gradeCards(): List<SemesterInfo> =
+    filter { it.result != null || it.grades.isNotEmpty() }.sortedByDescending { semester ->
+        // leave a slot between even and odd for summer without numbering it
+        term(semester.code)?.let { it * 2 }
+            ?: SUMMER.find(semester.code)?.let { it.groupValues[1].toInt() * 4 + 1 }
+    }
+
 internal fun semesters(
     results: List<SemesterResult>,
     grades: Map<String, List<GradeEntry>>,
@@ -90,7 +101,7 @@ internal fun semesters(
     }
     val codes = (listOfNotNull(currentCode) + rows.keys + grades.keys + gradeCardCompleteness.keys).distinct()
     return codes.map { code ->
-        val g = grades[code].orEmpty()
+        val g = grades[code].orEmpty().filter { it.grade.isNotBlank() }
         val number = numberOf(code)
         SemesterInfo(
             code = code,
