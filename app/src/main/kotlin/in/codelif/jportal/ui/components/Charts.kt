@@ -38,6 +38,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import `in`.codelif.jportal.domain.GpaPoint
+import `in`.codelif.jportal.domain.shownPercent
 import `in`.codelif.jportal.ui.theme.LocalExtraColors
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -64,7 +65,7 @@ fun TrendChart(values: List<Float>, target: Int, modifier: Modifier = Modifier) 
     val goal = MaterialTheme.colorScheme.outline
     val reveal = remember { Animatable(0f) }
     LaunchedEffect(values) { reveal.snapTo(0f); reveal.animateTo(1f, tween(900)) }
-    val last = values.last().roundToInt()
+    val last = shownPercent(values.last().toDouble(), target)
     Canvas(
         modifier.fillMaxWidth().height(120.dp).semantics { contentDescription = "Attendance trend, now $last percent, goal $target percent" },
     ) {

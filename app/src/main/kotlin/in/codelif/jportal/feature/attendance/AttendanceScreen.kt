@@ -52,6 +52,7 @@ import `in`.codelif.jportal.data.Resource
 import `in`.codelif.jportal.debug.DebugLog
 import `in`.codelif.jportal.domain.AttendanceMath
 import `in`.codelif.jportal.domain.Tally
+import `in`.codelif.jportal.domain.shownPercent
 import `in`.codelif.jportal.ui.LocalBottomInset
 import `in`.codelif.jportal.ui.LocalNavigator
 import `in`.codelif.jportal.ui.components.AttendanceRing
@@ -68,7 +69,6 @@ import `in`.codelif.jportal.ui.theme.NumberStyle
 import `in`.codelif.ktjiit.model.DailyAttendance
 import `in`.codelif.ktjiit.model.Semester
 import `in`.codelif.ktjiit.model.SubjectAttendance
-import kotlin.math.roundToInt
 
 /**
  * a subject row. the percentage is always the portal's own, the class list
@@ -195,7 +195,7 @@ private fun Overview(lines: List<SubjectLine>, target: Int, onTarget: () -> Unit
                 } else {
                     // the ring can't grow with the font, so its inside shrinks to fit instead
                     Column(Modifier.padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        FitText("${percent.roundToInt()}", NumberStyle.copy(fontSize = 36.sp, lineHeight = 38.sp))
+                        FitText("${shownPercent(percent.toDouble(), target)}", NumberStyle.copy(fontSize = 36.sp, lineHeight = 38.sp))
                         FitText("percent", MaterialTheme.typography.labelSmall)
                     }
                 }
@@ -262,9 +262,9 @@ private fun SubjectCard(line: SubjectLine, target: Int, modifier: Modifier = Mod
             AttendanceRing(if (started) line.percent else 0f, target, ring.shared("ring-${s.subjectId}"), size = 60.dp, stroke = 6.dp, shortfall = true) {
                 if (started || !line.counting) {
                     FitText(
-                        if (started) "${line.percent.roundToInt()}" else "–",
+                        if (started) "${shownPercent(line.percent.toDouble(), target)}" else "–",
                         MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        Modifier.padding(horizontal = 8.dp).semantics { contentDescription = if (started) "${line.percent.roundToInt()} percent" else "not started" },
+                        Modifier.padding(horizontal = 8.dp).semantics { contentDescription = if (started) "${shownPercent(line.percent.toDouble(), target)} percent" else "not started" },
                         color = if (started) androidx.compose.ui.graphics.Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

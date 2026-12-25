@@ -41,6 +41,7 @@ import `in`.codelif.jportal.ui.components.Group
 import androidx.compose.material3.TextButton
 import `in`.codelif.jportal.R
 import `in`.codelif.jportal.domain.AttendanceMath
+import `in`.codelif.jportal.domain.shownPercent
 import `in`.codelif.jportal.feature.attendance.nameCase
 import `in`.codelif.jportal.feature.attendance.titleCase
 import `in`.codelif.jportal.ui.LocalNavigator
@@ -61,7 +62,6 @@ import `in`.codelif.ktjiit.model.ClassRecord
 import `in`.codelif.ktjiit.model.Semester
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import kotlin.math.roundToInt
 
 fun List<Semester>.byCode(code: String?): Semester? = firstOrNull { it.code == code }
 
@@ -139,7 +139,7 @@ fun SubjectScreen(route: Route.Subject) {
                     val started = tally.total > 0 || (subject.percent ?: 0.0) > 0.0
                     AttendanceRing(if (started) percent else 0f, target, Modifier.shared("ring-${subject.subjectId}"), size = 184.dp, stroke = 16.dp, fill = false, shortfall = true) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(if (started) "${percent.roundToInt()}%" else "–", style = NumberStyle, color = if (started) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (started) "${shownPercent(percent.toDouble(), target)}%" else "–", style = NumberStyle, color = if (started) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant)
                             if (tally.total > 0) Text("${tally.attended} of ${tally.total}", style = MaterialTheme.typography.labelLarge)
                         }
                     }
@@ -165,8 +165,9 @@ fun SubjectScreen(route: Route.Subject) {
                 }
             }
         }
+        if (subject != null && tally.total > 0) item("predict") { Predict(tally, target) }
         if (subject != null) {
-            item("components") { Components(subject, faculty.associate { it.component to it.facultyName }) }
+            item("components") { Components(subject, faculty.associate { it.component to it.facultyName }, target) }
         } else if (faculty.isNotEmpty()) {
             item("teachers-h") { SectionHeader("Taught by") }
             item("teachers") {
@@ -247,7 +248,7 @@ private fun Verdict(miss: Int, need: Int, target: Int, exact: Boolean) {
 }
 
 @Composable
-private fun Components(s: `in`.codelif.ktjiit.model.SubjectAttendance, faculty: Map<String, String>) {
+private fun Components(s: `in`.codelif.ktjiit.model.SubjectAttendance, faculty: Map<String, String>, target: Int) {
     val rows = listOfNotNull(
         s.lectureComponent?.let { Triple("L", "Lecture", s.lecturePercent) },
         s.tutorialComponent?.let { Triple("T", "Tutorial", s.tutorialPercent) },
@@ -267,7 +268,7 @@ private fun Components(s: `in`.codelif.ktjiit.model.SubjectAttendance, faculty: 
                         Text(name, style = MaterialTheme.typography.titleSmall)
                         faculty[k]?.let { Text(it.nameCase(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
-                    pct?.let { Text("${it.roundToInt()}%", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)) }
+                    pct?.let { Text("${shownPercent(it, target)}%", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)) }
                 }
             }
         }
