@@ -225,7 +225,7 @@ internal class WidgetRenderer(
                 text(R.id.widget_scroll, context.getString(R.string.widget_scroll), 11.5f * type, colors.onSurfaceVariant)
                 if (Build.VERSION.SDK_INT >= 31) {
                     val items = RemoteViews.RemoteCollectionItems.Builder().apply {
-                        setHasStableIds(true)
+                        setHasStableIds(false)
                         setViewTypeCount(1)
                         for ((index, subject) in below.withIndex()) {
                             addItem(
