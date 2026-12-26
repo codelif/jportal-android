@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** last good response per key, so every screen can paint before the network answers */
-class Cache(context: Context) : SQLiteOpenHelper(context, "cache.db", null, 1) {
+class Cache(context: Context, private val onWrite: (String) -> Unit = {}) : SQLiteOpenHelper(context, "cache.db", null, 1) {
 
     class Entry(val json: String, val fetchedAt: Long)
 
@@ -38,6 +38,7 @@ class Cache(context: Context) : SQLiteOpenHelper(context, "cache.db", null, 1) {
             },
             SQLiteDatabase.CONFLICT_REPLACE,
         )
+        onWrite(key)
     }
 
     fun clear() {
