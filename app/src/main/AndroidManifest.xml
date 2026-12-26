@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- exam sync, only asked for when it gets turned on -->
@@ -18,11 +17,6 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.JPortal.Starting">
-
-        <!-- snapshot composition uses neither a session receiver nor a collection service -->
-        <receiver android:name="androidx.glance.appwidget.MyPackageReplacedReceiver" tools:node="remove" />
-        <receiver android:name="androidx.glance.appwidget.UnmanagedSessionReceiver" tools:node="remove" />
-        <service android:name="androidx.glance.appwidget.GlanceRemoteViewsService" tools:node="remove" />
 
         <activity
             android:name=".MainActivity"

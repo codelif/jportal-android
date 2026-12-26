@@ -37,6 +37,13 @@
             android:visibility="gone" />
     </LinearLayout>
 
+    <FrameLayout
+        android:id="@+id/widget_spacer_top"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/widget_summary"
         android:layout_width="match_parent"
@@ -87,13 +94,14 @@
                 android:textColor="@color/widget_on_surface_variant_light"
                 android:text="@string/widget_description" />
         </LinearLayout>
-
-        <ImageView
-            android:id="@+id/widget_logo"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:src="@drawable/ic_launcher_foreground" />
     </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/widget_spacer_bottom"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:visibility="gone" />
 
     <LinearLayout
         android:id="@+id/widget_status_row"
@@ -120,6 +128,32 @@
             android:text="@string/widget_scroll"
             android:textColor="@color/widget_on_surface_variant_light"
             android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_single_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/widget_single_name"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:paddingEnd="8dp" />
+        <TextView
+            android:id="@+id/widget_single_score"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textStyle="bold"
+            android:gravity="end" />
     </LinearLayout>
 
     <ListView

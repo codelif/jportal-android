@@ -6,6 +6,7 @@ import `in`.codelif.jportal.data.Palette
 import `in`.codelif.jportal.data.ThemeMode
 import `in`.codelif.jportal.demo.Demo
 import `in`.codelif.jportal.domain.Tally
+import `in`.codelif.jportal.domain.shownPercent
 import `in`.codelif.ktjiit.http.Transport
 import `in`.codelif.ktjiit.model.AttendanceDetail
 import `in`.codelif.ktjiit.model.AttendanceMeta
@@ -32,10 +33,6 @@ import android.widget.TextView
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
-import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
-import androidx.glance.appwidget.GlanceRemoteViews
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -105,22 +102,18 @@ class AttendanceWidgetTest {
         }
         val full = resize(320, 270)
         val fullRing = host.findViewById<View>(R.id.widget_ring).width
-        val fullLogo = host.findViewById<View>(R.id.widget_logo).width
         assertEquals(full, resize(250, 240), 0.01f)
         assertEquals(full, resize(320, 240), 0.01f)
         assertEquals(fullRing, host.findViewById<View>(R.id.widget_ring).width)
-        assertEquals(fullLogo, host.findViewById<View>(R.id.widget_logo).width)
         assertEquals(full, resize(250, 270), 0.01f)
         resize(236, 240)
         assertEquals(full, resize(320, 240), 0.01f)
         assertEquals(fullRing, host.findViewById<View>(R.id.widget_ring).width)
-        assertEquals(fullLogo, host.findViewById<View>(R.id.widget_logo).width)
         resize(185, 240)
         resize(210, 90, compact = true)
         resize(250, 240)
         assertEquals(full, resize(320, 270), 0.01f)
         assertEquals(fullRing, host.findViewById<View>(R.id.widget_ring).width)
-        assertEquals(fullLogo, host.findViewById<View>(R.id.widget_logo).width)
         assertTrue(resize(320, 350) >= full)
     }
 
@@ -146,9 +139,8 @@ class AttendanceWidgetTest {
         card.layout(0, 0, card.measuredWidth, card.measuredHeight)
         val list = card.findViewById<ListView>(R.id.widget_list)
         assertTrue("$w x $h @ $font", list.bottom <= card.height)
-        assertTrue(card.findViewById<View>(R.id.widget_logo).width > 0)
         assertTrue(card.findViewById<View>(R.id.widget_card).hasOnClickListeners())
-        assertEquals("${Math.round(checkNotNull(sample.overall).percent)}%", card.findViewById<TextView>(R.id.widget_percent).text.toString())
+        assertEquals("${shownPercent(checkNotNull(sample.overall).percent, sample.target)}%", card.findViewById<TextView>(R.id.widget_percent).text.toString())
         val compact = card.findViewById<View>(R.id.widget_header).visibility == View.GONE
         val status = card.findViewById<TextView>(if (compact) R.id.widget_count else R.id.widget_status)
         assertEquals("${sample.below.size} below target", status.text.toString())
@@ -207,6 +199,25 @@ class AttendanceWidgetTest {
         assertEquals(66.67, waiting.below.single().percent, 0.01)
         graph.cache.put("daily:s:a", json.encodeToString(DailyAttendance(List(8) { attended } + List(4) { missed })), later + 1)
         assertEquals(Tally(8, 12), checkNotNull(graph.cachedAttendance()).overall)
+    }
+
+    @Test @Config(sdk = [33])
+    fun shownPercentNeverRoundsOntoTarget() {
+        assertEquals(74, shownPercent(74.6, 75))
+        assertEquals(75, shownPercent(75.0, 75))
+        assertEquals(76, shownPercent(75.6, 75))
+        assertEquals(63, shownPercent(62.5, 75))
+
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        // 47 / 63 = 74.603...% — must render as 74%, not 75% in warning/error color
+        val borderline = AttendanceData(75, listOf(Subject("Systems", 74.6, Tally(47, 63))))
+        val card = layout(315, 270, ThemeMode.Dark, sample = borderline)
+        assertEquals("74%", card.findViewById<TextView>(R.id.widget_percent).text.toString())
+
+        val colors = `in`.codelif.jportal.ui.theme.WidgetColors(ctx, Palette.JPortal, dark = true, amoled = false)
+        val rowView = subjectRow(ctx, borderline.below.single(), 0, 0, 75, colors, dark = true, rowSize = 14f, padV = 6f)
+            .apply(ctx, FrameLayout(ctx))
+        assertEquals("74%", rowView.findViewById<TextView>(R.id.widget_score).text.toString())
     }
 
     @Test fun staleDailyRecordsCannotConfirmUnchangedPercentagesOrAnEmptySubject() {

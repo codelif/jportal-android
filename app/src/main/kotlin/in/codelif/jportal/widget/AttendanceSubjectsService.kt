@@ -1,17 +1,13 @@
 package `in`.codelif.jportal.widget
 
-import `in`.codelif.jportal.R
 import `in`.codelif.jportal.data.ThemeMode
 import `in`.codelif.jportal.graph
 import `in`.codelif.jportal.ui.theme.WidgetColors
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
-import android.util.TypedValue
-import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
-import kotlin.math.roundToInt
 
 class AttendanceSubjectsService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = SubjectsFactory(applicationContext, intent)
@@ -64,27 +60,7 @@ private class SubjectsFactory(
     override fun getViewAt(position: Int): RemoteViews? {
         val subject = subjects.getOrNull(position) ?: return null
         val palette = colors ?: return null
-        val density = context.resources.displayMetrics.density
-        val padPx = (padV * density).roundToInt()
-        val scoreColor = when {
-            subject.percent >= target -> palette.accent
-            subject.percent >= target - 10 -> palette.warn
-            else -> palette.error
-        }
-        val dividerColor = context.getColor(if (dark) R.color.widget_divider_dark else R.color.widget_divider_light)
-        return RemoteViews(context.packageName, R.layout.attendance_subject).apply {
-            setViewPadding(R.id.widget_subject_row, 0, padPx, 0, padPx)
-            setTextViewText(R.id.widget_name, subject.name)
-            setTextColor(R.id.widget_name, palette.onSurface)
-            setTextViewTextSize(R.id.widget_name, TypedValue.COMPLEX_UNIT_DIP, rowSize)
-            setTextViewText(R.id.widget_score, "${subject.percent.roundToInt()}%")
-            setTextColor(R.id.widget_score, scoreColor)
-            setTextViewTextSize(R.id.widget_score, TypedValue.COMPLEX_UNIT_DIP, rowSize)
-            // faint divider strictly between subjects only
-            setViewVisibility(R.id.widget_divider, if (position < subjects.lastIndex) View.VISIBLE else View.GONE)
-            setInt(R.id.widget_divider, "setBackgroundColor", dividerColor)
-            setOnClickFillInIntent(R.id.widget_subject, Intent())
-        }
+        return subjectRow(context, subject, position, subjects.lastIndex, target, palette, dark, rowSize, padV)
     }
 
     override fun getLoadingView(): RemoteViews? = null

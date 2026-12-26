@@ -13,10 +13,6 @@ import android.os.Bundle
 import android.util.Log
 import android.util.SizeF
 import android.widget.RemoteViews
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
-import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
-import androidx.glance.appwidget.GlanceRemoteViews
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -50,12 +46,9 @@ open class AttendanceWidget : AppWidgetProvider() {
 
 class WideAttendanceWidget : AttendanceWidget()
 
-@OptIn(ExperimentalGlanceRemoteViewsApi::class)
 internal class WidgetUpdates(private val context: Context, private val graph: AppGraph) {
     private val changes = Channel<Unit>(Channel.CONFLATED)
     private val lock = Mutex()
-
-    private val glance by lazy { GlanceRemoteViews() }
 
     init {
         graph.scope.launch(Dispatchers.IO) {
@@ -117,8 +110,8 @@ internal class WidgetUpdates(private val context: Context, private val graph: Ap
             // matching height steps prevent a wider widget selecting a shorter layout.
             // keep the same 16 choices even when the launcher sends new size hints.
             val sizes = buildList {
-                add(SizeF(150f, 72f))
-                for (width in listOf(150f, 185f, 212f, 245f, 300f)) {
+                for (width in listOf(150f, 212f, 245f, 300f)) add(SizeF(width, 72f))
+                for (width in listOf(150f, 185f, 245f, 300f)) {
                     for (height in listOf(140f, 190f, 235f)) add(SizeF(width, height))
                 }
             }

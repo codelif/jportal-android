@@ -4,6 +4,7 @@ import `in`.codelif.jportal.MainActivity
 import `in`.codelif.jportal.R
 import `in`.codelif.jportal.data.Palette
 import `in`.codelif.jportal.data.ThemeMode
+import `in`.codelif.jportal.domain.shownPercent
 import `in`.codelif.jportal.ui.theme.WidgetColors
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -24,16 +25,43 @@ import android.text.style.StyleSpan
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.glance.GlanceModifier
-import androidx.glance.LocalSize
-import androidx.glance.appwidget.AndroidRemoteViews
-import androidx.glance.layout.fillMaxSize
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+
+internal fun subjectScoreColor(percent: Double, target: Int, colors: WidgetColors) = when {
+    percent >= target -> colors.accent
+    percent >= target - 10 -> colors.warn
+    else -> colors.error
+}
+
+internal fun subjectRow(
+    context: Context,
+    subject: Subject,
+    index: Int,
+    lastIndex: Int,
+    target: Int,
+    colors: WidgetColors,
+    dark: Boolean,
+    rowSize: Float,
+    padV: Float,
+): RemoteViews {
+    val padPx = (padV * context.resources.displayMetrics.density).roundToInt()
+    val dividerColor = context.getColor(if (dark) R.color.widget_divider_dark else R.color.widget_divider_light)
+    return RemoteViews(context.packageName, R.layout.attendance_subject).apply {
+        setViewPadding(R.id.widget_subject_row, 0, padPx, 0, padPx)
+        setTextViewText(R.id.widget_name, subject.name)
+        setTextColor(R.id.widget_name, colors.onSurface)
+        setTextViewTextSize(R.id.widget_name, TypedValue.COMPLEX_UNIT_DIP, rowSize)
+        setTextViewText(R.id.widget_score, "${shownPercent(subject.percent, target)}%")
+        setTextColor(R.id.widget_score, subjectScoreColor(subject.percent, target, colors))
+        setTextViewTextSize(R.id.widget_score, TypedValue.COMPLEX_UNIT_DIP, rowSize)
+        setViewVisibility(R.id.widget_divider, if (index < lastIndex) View.VISIBLE else View.GONE)
+        setInt(R.id.widget_divider, "setBackgroundColor", dividerColor)
+        setOnClickFillInIntent(R.id.widget_subject, Intent())
+    }
+}
 
 internal class WidgetRenderer(
     private val context: Context,
@@ -70,52 +98,41 @@ internal class WidgetRenderer(
         if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0,
     )
 
-    private fun color(percent: Double, target: Int) = when {
-        percent >= target -> colors.accent
-        percent >= target - 10 -> colors.warn
-        else -> colors.error
-    }
-
-    @Composable
-    fun Content(appWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID) {
-        val size = LocalSize.current
-        val card = remember(this, size, appWidgetId) {
-            render(
-                size.width.value.takeIf { it > 0 } ?: 250f,
-                size.height.value.takeIf { it > 0 } ?: 180f,
-                appWidgetId,
-            )
-        }
-        AndroidRemoteViews(card, GlanceModifier.fillMaxSize())
-    }
+    private fun color(percent: Double, target: Int) = subjectScoreColor(percent, target, colors)
 
     private fun px(dp: Float) = (dp * context.resources.displayMetrics.density).roundToInt()
 
     internal fun render(width: Float, height: Float, appWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID): RemoteViews {
         val compact = height < 100 || (width <= 222 && height < 140)
         val below = data?.below.orEmpty()
+        val hasSubjects = data != null && data.subjects.isNotEmpty()
+        // when 0-1 subjects are below target, drop the ListView and flex-space header / summary / footer cleanly
+        val noList = !compact && hasSubjects && below.size <= 1
         // when only 0-2 subjects are below target on a tall card, grow the hero & spacing so there's no empty slab
-        val sparse = !compact && below.size <= 2 && height >= 165
+        val sparse = !compact && below.size <= 2 && (noList || height >= 165)
         // a launcher can remove a column without changing the height
-        val unit = if (compact) (width / 219).coerceIn(.72f, 1.15f) else {
+        val unit = if (compact) (width / 219).coerceIn(.72f, 1.35f) else {
             val wide = minOf(width / 315, height / 235)
             val tall = minOf(width / 266, height / 270)
             (maxOf(wide, tall) * (if (sparse) 1.12f else 1f)).coerceIn(.72f, if (sparse) 1.25f else 1.15f)
         }
-        val pad = if (compact) 6 * unit else minOf((if (sparse) 16 else 14) * unit, height * .07f)
+        val pad = if (compact) minOf(6f, height * .08f).coerceAtLeast(4f)
+            else minOf((if (sparse) 16 else 14) * unit, height * (if (noList) .085f else .07f))
+        val padH = if (compact) (width * .05f).coerceIn(7f, 16f) else pad
         val gap = minOf((if (sparse) 14 else 10) * unit, height * (if (sparse) .065f else .04f))
-        val ring = if (compact) minOf(49 * unit, height - pad * 2).coerceAtLeast(1f)
+        val ring = if (compact) minOf(62f * (width / 219f).coerceIn(.82f, 1.05f), height - pad * 2f).coerceAtLeast(1f)
+            else if (noList) minOf(102 * unit, height * (if (below.isEmpty()) .44f else .38f), width * .32f)
             else if (sparse) minOf(96 * unit, height * .42f, width * .32f)
             else minOf(76 * unit, height * .34f, width * .27f)
-        // reserve space for numbers and the logo before scaling text
+        // reserve space for numbers before scaling text
         val scale = config.fontScale.coerceIn(.85f, 1.6f)
         // keep text steady when only the ring and spacing need to shrink
-        val type = if (compact) minOf(unit * scale, width / 186f, height / 43f)
+        val type = if (compact) minOf(unit * scale, width / 160f, height / 58f)
+            else if (noList) minOf(scale * (if (height >= 180) 1.08f else 1f), width / 240f, height / 135f)
             else if (sparse) minOf(scale * 1.12f, width / 235f, height / 165f)
             else minOf(scale, width / 245f, height / 160f)
         val target = data?.target ?: 75
         val total = data?.overall
-        val hasSubjects = data != null && data.subjects.isNotEmpty()
         val status = if (!hasSubjects) prompt else context.getString(R.string.widget_below, below.size)
         val count = total?.let { context.getString(R.string.widget_classes, it.attended, it.total) } ?: prompt
         val card = RemoteViews(context.packageName, R.layout.attendance_widget)
@@ -127,7 +144,7 @@ internal class WidgetRenderer(
         with(card) {
             setOnClickPendingIntent(R.id.widget_card, open)
             setInt(R.id.widget_card, "setBackgroundResource", background)
-            setViewPadding(R.id.widget_card, px(pad), px(pad), px(pad), px(pad))
+            setViewPadding(R.id.widget_card, px(padH), px(pad), px(padH), px(pad))
             setViewVisibility(R.id.widget_header, if (compact) View.GONE else View.VISIBLE)
             text(R.id.widget_title, context.getString(R.string.widget_heading), 19 * type, colors.onSurface)
             setViewVisibility(R.id.widget_target, if (data == null) View.GONE else View.VISIBLE)
@@ -141,39 +158,55 @@ internal class WidgetRenderer(
             }
             text(R.id.widget_target, context.getString(R.string.widget_target, target), 13 * type,
                 colors.onBadge)
-            setViewPadding(R.id.widget_summary, 0, if (compact) 0 else px(gap), 0, 0)
+            setViewVisibility(R.id.widget_spacer_top, if (noList) View.VISIBLE else View.GONE)
+            setViewVisibility(R.id.widget_spacer_bottom, if (noList) View.VISIBLE else View.GONE)
+            setViewPadding(R.id.widget_summary, 0, if (compact || noList) 0 else px(gap), 0, 0)
             setImageViewBitmap(R.id.widget_ring, ringBitmap(px(ring).coerceAtLeast(1), total?.percent, target))
-            val percent = total?.let { "${it.percent.roundToInt()}%" } ?: "–"
+            val percent = total?.let { "${shownPercent(it.percent, target)}%" } ?: "–"
             text(R.id.widget_percent, percent, ring * (if (percent.length > 3) .21f else .25f), colors.onSurface)
-            val inset = if (compact) 9 * unit else minOf(15 * unit, width * .04f)
+            val inset = if (compact) (width * .05f).coerceIn(8f, 16f) else minOf(15 * unit, width * .04f)
             setViewPadding(R.id.widget_copy, px(inset), 0, 0, 0)
-            text(R.id.widget_label, context.getString(if (compact) R.string.widget_heading else R.string.widget_overall),
-                (if (compact) 14 else 17) * type, colors.onSurface)
+            val copyWidth = width - 2 * padH - ring - inset
+            fun fit(value: String, maxSize: Float, bold: Boolean = false): Float {
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                    textSize = px(maxSize).toFloat()
+                }
+                val measured = paint.measureText(value)
+                if (measured <= 0f) return maxSize
+                return (maxSize * (px((copyWidth - 2f).coerceAtLeast(1f)) / measured)).coerceIn(7f, maxSize)
+            }
+            val labelText = context.getString(if (compact) R.string.widget_heading else R.string.widget_overall)
+            val labelSize = fit(labelText, (if (compact) 19.5f else 21.5f) * type, bold = true)
+            text(R.id.widget_label, labelText, labelSize, colors.onSurface)
             val compactStatus = SpannableString(status).apply {
                 setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
-            val logoDp = if (compact) 36 * unit
-                else if (sparse) minOf(56 * unit, width * .18f)
-                else minOf(50 * unit, width * .16f)
-            val copyWidth = width - 2 * pad - ring - inset - logoDp
-            val measure = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = px(14 * type).toFloat() }
-            val countSize = 14 * type * (px(copyWidth - 2) / measure.measureText(count)).coerceIn(.8f, 1f)
-            text(R.id.widget_count, if (compact) compactStatus else count, if (compact) 11 * type else countSize,
+            val detailText = if (compact) status else count
+            val detailSize = fit(detailText, (if (compact) 15f else 17f) * type, bold = compact)
+            setViewPadding(R.id.widget_count, 0, px(if (compact) 2f * type else 3f * type), 0, 0)
+            text(R.id.widget_count, if (compact) compactStatus else count, detailSize,
                 if (compact) colors.accent else colors.onSurfaceVariant)
-            val logo = px(logoDp).coerceAtLeast(1)
-            val frog = Bitmap.createBitmap(logo, logo, Bitmap.Config.ARGB_8888)
-            context.getDrawable(R.drawable.ic_launcher_foreground)?.apply {
-                setBounds(0, 0, logo, logo)
-                draw(Canvas(frog))
-            }
-            setImageViewBitmap(R.id.widget_logo, frog)
             setViewVisibility(R.id.widget_status_row, if (compact || !hasSubjects) View.GONE else View.VISIBLE)
-            text(R.id.widget_status, status, 13 * type, colors.accent)
-            setViewPadding(R.id.widget_status_row, 0, px(gap), 0, px((4 * unit).coerceAtLeast(2f)))
-            setViewVisibility(R.id.widget_list, if (compact || below.isEmpty()) View.GONE else View.VISIBLE)
-            if (!compact) {
+            text(R.id.widget_status, status, (if (noList) 14f else 13f) * type, colors.accent)
+            setViewPadding(
+                R.id.widget_status_row,
+                0,
+                if (noList) 0 else px(gap),
+                0,
+                if (noList && below.isEmpty()) 0 else px((if (noList) 6f * unit else 4f * unit).coerceAtLeast(if (noList) 4f else 2f)),
+            )
+            val single = if (noList && below.size == 1) below.single() else null
+            setViewVisibility(R.id.widget_single_row, if (single != null) View.VISIBLE else View.GONE)
+            if (single != null) {
+                val singleSize = 15.5f * type
+                text(R.id.widget_single_name, single.name, singleSize, colors.onSurface)
+                text(R.id.widget_single_score, "${shownPercent(single.percent, target)}%", singleSize, color(single.percent, target))
+            }
+            setViewVisibility(R.id.widget_list, if (compact || noList || below.isEmpty()) View.GONE else View.VISIBLE)
+            if (!compact && !noList) {
                 val used = 2 * pad + 2 * gap + maxOf(21 * type, 15 * type + 10 * unit) +
-                    maxOf(ring, 38 * type, logoDp) + 15 * type + 4 * unit
+                    maxOf(ring, 48 * type) + 15 * type + 4 * unit
                 val available = (height - used).coerceAtLeast(0f)
                 val rowSize = 14.5f * type
                 val basePadV = (7.5f * unit).coerceAtLeast(5f)
@@ -194,26 +227,11 @@ internal class WidgetRenderer(
                     val items = RemoteViews.RemoteCollectionItems.Builder().apply {
                         setHasStableIds(true)
                         setViewTypeCount(1)
-                        val dividerColor = context.getColor(
-                            if (dark) R.color.widget_divider_dark else R.color.widget_divider_light,
-                        )
                         for ((index, subject) in below.withIndex()) {
-                            val row = RemoteViews(context.packageName, R.layout.attendance_subject).apply {
-                                setViewPadding(R.id.widget_subject_row, 0, px(padV), 0, px(padV))
-                                setTextViewText(R.id.widget_name, subject.name)
-                                setTextColor(R.id.widget_name, colors.onSurface)
-                                setTextViewTextSize(R.id.widget_name, TypedValue.COMPLEX_UNIT_DIP, rowSize)
-                                setTextViewText(R.id.widget_score, "${subject.percent.roundToInt()}%")
-                                setTextColor(R.id.widget_score, color(subject.percent, target))
-                                setTextViewTextSize(R.id.widget_score, TypedValue.COMPLEX_UNIT_DIP, rowSize)
-                                setViewVisibility(
-                                    R.id.widget_divider,
-                                    if (index < below.lastIndex) View.VISIBLE else View.GONE,
-                                )
-                                setInt(R.id.widget_divider, "setBackgroundColor", dividerColor)
-                                setOnClickFillInIntent(R.id.widget_subject, Intent())
-                            }
-                            addItem(index.toLong(), row)
+                            addItem(
+                                index.toLong(),
+                                subjectRow(context, subject, index, below.lastIndex, target, colors, dark, rowSize, padV),
+                            )
                         }
                     }.build()
                     setRemoteAdapter(R.id.widget_list, items)

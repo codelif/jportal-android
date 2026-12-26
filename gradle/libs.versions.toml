@@ -15,10 +15,8 @@ robolectric = "4.17"
 uiautomator = "2.4.0"
 androidxJunit = "1.3.0"
 tracingPerfetto = "1.0.0"
-glance = "1.1.1"
 
 [libraries]
-glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 compose-foundation = { module = "androidx.compose.foundation:foundation" }

@@ -4,7 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 
-/** Request the narrower default so four-column launchers can place it, too. */
+// use the narrower default for four-column launchers
 internal fun requestAttendanceWidget(context: Context): Boolean {
     val manager = context.getSystemService(AppWidgetManager::class.java) ?: return false
     return try {
