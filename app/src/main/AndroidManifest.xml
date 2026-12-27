@@ -49,5 +49,30 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+
+        <receiver
+            android:name=".widget.AttendanceWidget"
+            android:label="@string/widget_attendance"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_attendance" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.WideAttendanceWidget"
+            android:label="@string/widget_attendance_wide"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_attendance_wide" />
+        </receiver>
+
+        <service
+            android:name=".widget.AttendanceSubjectsService"
+            android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false" />
     </application>
 </manifest>

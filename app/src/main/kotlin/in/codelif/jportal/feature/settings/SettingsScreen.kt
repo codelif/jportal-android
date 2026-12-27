@@ -63,6 +63,7 @@ import `in`.codelif.jportal.data.Palette
 import `in`.codelif.jportal.data.ThemeMode
 import `in`.codelif.jportal.feature.attendance.TargetSheet
 import `in`.codelif.jportal.feature.me.Entry
+import `in`.codelif.jportal.widget.requestAttendanceWidget
 import `in`.codelif.jportal.ui.LocalNavigator
 import `in`.codelif.jportal.ui.components.FitText
 import `in`.codelif.jportal.ui.components.ScreenScaffold
@@ -95,6 +96,7 @@ fun SettingsScreen() {
     val updateCheck by prefs.updateCheckState.collectAsState()
     val timeline by prefs.timelineState.collectAsState()
     var editTarget by remember { mutableStateOf(false) }
+    var showWidgetHelp by remember { mutableStateOf(false) }
     var confirmOut by remember { mutableStateOf(false) }
 
     val dark = isDark(mode)
@@ -125,7 +127,16 @@ fun SettingsScreen() {
             }
         }
         item("att-h") { SectionHeader("Attendance") }
-        item("att") { Group { row { Entry(R.drawable.ic_flag, "Attendance goal", "$target%") { editTarget = true } } } }
+        item("att") {
+            Group {
+                row { Entry(R.drawable.ic_flag, "Attendance goal", "$target%") { editTarget = true } }
+                row {
+                    Entry(R.drawable.ic_widget_add, "Add widget to home screen", null) {
+                        showWidgetHelp = !requestAttendanceWidget(context)
+                    }
+                }
+            }
+        }
         item("exam-h") { SectionHeader("Exams") }
         item("exam") { ExamSyncGroup() }
         item("plan-h") { SectionHeader("Planner") }
@@ -152,6 +163,14 @@ fun SettingsScreen() {
                 row { Entry(R.drawable.ic_logout, "Sign out", "Clears the session and everything cached on this phone") { confirmOut = true } }
             }
         }
+    }
+    if (showWidgetHelp) {
+        AlertDialog(
+            onDismissRequest = { showWidgetHelp = false },
+            title = { Text("Add attendance widget") },
+            text = { Text("Touch and hold an empty space on your home screen, open Widgets, then drag the JPortal attendance widget into place.") },
+            confirmButton = { TextButton(onClick = { showWidgetHelp = false }) { Text("Got it") } },
+        )
     }
     if (editTarget) TargetSheet(target) { prefs.setTarget(it); editTarget = false }
     if (confirmOut) {
