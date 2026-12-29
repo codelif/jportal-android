@@ -86,9 +86,12 @@ private fun Tone.color(): Color = when (this) {
     Tone.Bad -> MaterialTheme.colorScheme.error
 }
 
-/** where the percentage lands after attending and missing some of the classes still to come */
+/**
+ * where the percentage lands after attending and missing some of the classes still to come.
+ * [portal] is the portal's own percentage when it disagrees with the class list this counts from
+ */
 @Composable
-fun Predict(tally: Tally, target: Int) {
+fun Predict(tally: Tally, target: Int, portal: Double? = null) {
     var attend by rememberSaveable { mutableIntStateOf(0) }
     var miss by rememberSaveable { mutableIntStateOf(0) }
     var open by rememberSaveable { mutableStateOf(false) }
@@ -117,6 +120,14 @@ fun Predict(tally: Tally, target: Int) {
                     }
                 }
                 AnimatedVisibility(planned) { Banner(outlook, color) }
+                if (portal != null) {
+                    Text(
+                        "Counted from your class list, ${tally.attended} of ${tally.total}. The portal's own figure is ${shownPercent(portal, target)}%.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp),
+                    )
+                }
             }
         }
     }
@@ -146,14 +157,16 @@ private fun Summary(now: Tally, projected: Tally, target: Int, planned: Boolean,
     // attended extras can push the count past the total, a prediction over 100 only reads as a bug
     val percent = projected.percent.coerceAtMost(100.0)
     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(min = 52.dp)) {
-            Tint(color) {
-                Text("${shownPercent(percent, target)}%", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = color, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+        // with nothing planned there is no projection yet, only the count it would start from
+        AnimatedVisibility(planned) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(end = 16.dp).widthIn(min = 52.dp)) {
+                Tint(color) {
+                    Text("${shownPercent(percent, target)}%", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = color, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+                }
+                Spacer(Modifier.height(4.dp))
+                Gauge(percent.toFloat() / 100f, target / 100f, color)
             }
-            Spacer(Modifier.height(4.dp))
-            Gauge(percent.toFloat() / 100f, target / 100f, color)
         }
-        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Projected", style = MaterialTheme.typography.titleMedium)
             Text(
@@ -170,6 +183,9 @@ private fun Summary(now: Tally, projected: Tally, target: Int, planned: Boolean,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             AnimatedVisibility(planned) { Delta(percent - now.percent.coerceAtMost(100.0)) }
+            AnimatedVisibility(!planned) {
+                Text("Add classes below to see where you'd land", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

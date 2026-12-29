@@ -165,7 +165,10 @@ fun SubjectScreen(route: Route.Subject) {
                 }
             }
         }
-        if (subject != null && tally.total > 0) item("predict") { Predict(tally, target) }
+        if (subject != null && tally.total > 0) item("predict") {
+            // the ring above shows the portal's percentage, predict counts the classes, say so when they part
+            Predict(tally, target, subject.percent?.takeIf { AttendanceMath.drift(it, classes) != null })
+        }
         if (subject != null) {
             item("components") { Components(subject, faculty.associate { it.component to it.facultyName }, target) }
         } else if (faculty.isNotEmpty()) {

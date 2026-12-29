@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -137,6 +138,21 @@ class ScreensTest(private val look: Look) {
         error("\"$text\" never showed up")
     }
 
+    /** taps the control talkback calls [said], swiping the page up until it is clear of the bottom bar */
+    private fun tap(said: String) {
+        repeat(6) {
+            val b = compose.onNodeWithContentDescription(said).fetchSemanticsNode().boundsInRoot
+            if (b.top >= 0f && b.bottom <= root().height * 0.88f) {
+                compose.onNodeWithContentDescription(said).performClick()
+                settle(300)
+                return
+            }
+            compose.onRoot().performTouchInput { swipeUp(startY = height * 0.8f, endY = height * 0.5f) }
+            settle(600)
+        }
+        error("\"$said\" never showed up")
+    }
+
     private fun root() = compose.onRoot().fetchSemanticsNode().size
 
     @Test
@@ -152,6 +168,7 @@ class ScreensTest(private val look: Look) {
     fun predict() {
         open("Compiler Design")
         open("Predict")
+        repeat(4) { tap("One more, Classes to miss") }
         shot("subject_predict")
     }
 
