@@ -149,6 +149,13 @@ class ScreensTest(private val look: Look) {
     }
 
     @Test
+    fun predict() {
+        open("Compiler Design")
+        open("Predict")
+        shot("subject_predict")
+    }
+
+    @Test
     fun academics() {
         tab("academics")
         shot("academics")

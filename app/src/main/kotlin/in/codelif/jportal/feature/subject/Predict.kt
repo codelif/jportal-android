@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,10 +27,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -40,7 +43,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -51,7 +56,6 @@ import `in`.codelif.jportal.R
 import `in`.codelif.jportal.domain.Tally
 import `in`.codelif.jportal.domain.shownPercent
 import `in`.codelif.jportal.ui.components.Ic
-import `in`.codelif.jportal.ui.components.SectionHeader
 import `in`.codelif.jportal.ui.theme.LocalExtraColors
 import kotlin.math.abs
 
@@ -87,32 +91,52 @@ private fun Tone.color(): Color = when (this) {
 fun Predict(tally: Tally, target: Int) {
     var attend by rememberSaveable { mutableIntStateOf(0) }
     var miss by rememberSaveable { mutableIntStateOf(0) }
+    var open by rememberSaveable { mutableStateOf(false) }
     val planned = attend > 0 || miss > 0
     val projected = tally.simulate(attend, miss)
     val outlook = outlook(projected, target)
     val color by animateColorAsState(outlook.tone.color(), label = "tone")
     val edge by animateColorAsState(if (planned) color.copy(alpha = 0.5f) else Color.Transparent, label = "edge")
 
-    SectionHeader("Predict") {
-        TextButton(onClick = { attend = 0; miss = 0 }, enabled = planned) { Text("Reset") }
-    }
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, edge),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Summary(tally, projected, target, planned, color)
-            Spacer(Modifier.height(16.dp))
-            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-                Column {
-                    Counter("+", LocalExtraColors.current.good, "Classes to attend", attend) { attend = it }
-                    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                    Counter("−", MaterialTheme.colorScheme.error, "Classes to miss", miss) { miss = it }
+    Header(open, onToggle = { open = !open }, canReset = planned) { attend = 0; miss = 0 }
+    AnimatedVisibility(open) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, edge),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Summary(tally, projected, target, planned, color)
+                Spacer(Modifier.height(16.dp))
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Column {
+                        Counter("+", LocalExtraColors.current.good, "Classes to attend", attend) { attend = it }
+                        HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                        Counter("−", MaterialTheme.colorScheme.error, "Classes to miss", miss) { miss = it }
+                    }
                 }
+                AnimatedVisibility(planned) { Banner(outlook, color) }
             }
-            AnimatedVisibility(planned) { Banner(outlook, color) }
+        }
+    }
+}
+
+/** the whole row opens and closes the card, closed it is all the section takes of the page */
+@Composable
+private fun Header(open: Boolean, onToggle: () -> Unit, canReset: Boolean, onReset: () -> Unit) {
+    val turn by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
+    Surface(onClick = onToggle, color = Color.Transparent, modifier = Modifier.padding(top = 12.dp)) {
+        Row(
+            Modifier.fillMaxWidth().semantics {
+                heading()
+                stateDescription = if (open) "expanded" else "collapsed"
+            }.heightIn(min = 48.dp).padding(start = 20.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Predict", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+            if (open) TextButton(onClick = onReset, enabled = canReset) { Text("Reset") }
+            Ic(R.drawable.ic_expand_more, null, Modifier.rotate(turn), tint = MaterialTheme.colorScheme.primary)
         }
     }
 }
