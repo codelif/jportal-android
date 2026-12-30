@@ -23,6 +23,13 @@ data class Tally(val attended: Int, val total: Int) {
         return ceil((target * total - 100.0 * attended) / (100 - target)).toInt().coerceAtLeast(0)
     }
 
+    /** projected tally after attending and skipping future classes */
+    fun simulate(attend: Int, miss: Int): Tally {
+        val a = attend.coerceAtLeast(0)
+        val m = miss.coerceAtLeast(0)
+        return Tally(attended = attended + a, total = total + a + m)
+    }
+
     companion object {
         val ZERO = Tally(0, 0)
     }
