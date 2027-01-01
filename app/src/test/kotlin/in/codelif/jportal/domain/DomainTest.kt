@@ -1,10 +1,14 @@
 package `in`.codelif.jportal.domain
 
+import `in`.codelif.jportal.data.Resource
+import `in`.codelif.jportal.feature.attendance.SubjectLine
 import `in`.codelif.jportal.feature.attendance.titleCase
 import `in`.codelif.ktjiit.model.ClassRecord
+import `in`.codelif.ktjiit.model.DailyAttendance
 import `in`.codelif.ktjiit.model.ExamEvent
 import `in`.codelif.ktjiit.model.ExamSlot
 import `in`.codelif.ktjiit.model.SemesterResult
+import `in`.codelif.ktjiit.model.SubjectAttendance
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -198,5 +202,76 @@ class DomainTest {
         // nowhere near the target, plain rounding
         assertEquals(63, shownPercent(62.5, 75))
         assertEquals(99, shownPercent(99.6, 100))
+    }
+    
+    private fun line(id: String, percent: Double? = null, attended: Int = 0, missed: Int = 0, name: String = id) = SubjectLine(
+        SubjectAttendance(id, title = name, practicalPercent = percent),
+        Resource(data = DailyAttendance(List(attended) { ClassRecord(present = "Present") } + List(missed) { ClassRecord(present = "Absent") }), checked = true),
+    )
+
+    private fun List<SubjectLine>.ids(mode: SortMode, target: Int = 75) = ordered(mode, target).map { it.subject.subjectId }
+
+    @Test
+    fun `each sort mode orders subjects and keeps blank ones last`() {
+        val lines = listOf(
+            line("u1", name = "ACCOUNTING"),
+            line("net", 80.0, 8, 2, "NETWORKS"),
+            line("com", 50.0, 5, 5, "COMPILERS"),
+            line("u2", 0.0, name = "ABSTRACT ALGEBRA"),
+            line("dbs", 90.0, 9, 1, "databases"),
+            line("eth", 60.0, 3, 2, "ETHICS"),
+        )
+        assertEquals(listOf("net", "com", "dbs", "eth", "u1", "u2"), lines.ids(SortMode.Portal))
+        assertEquals(listOf("com", "dbs", "eth", "net", "u1", "u2"), lines.ids(SortMode.Name))
+        assertEquals(listOf("com", "eth", "net", "dbs", "u1", "u2"), lines.ids(SortMode.LowToHigh))
+        assertEquals(listOf("dbs", "net", "eth", "com", "u1", "u2"), lines.ids(SortMode.HighToLow))
+        assertEquals(listOf("com", "eth", "net", "dbs", "u1", "u2"), lines.ids(SortMode.ClassesNeeded))
+    }
+
+    @Test
+    fun `ties keep the portal order`() {
+        // only the sorted key is tied, so a hidden tie-breaker would reshuffle
+        val sameName = listOf(line("x", 80.0, 8, 2, "Physics"), line("y", 90.0, 9, 1, "PHYSICS"), line("z", 50.0, 5, 5, "physics"))
+        assertEquals(listOf("x", "y", "z"), sameName.ids(SortMode.Name))
+
+        val samePercent = listOf(line("x", 80.0, 8, 2, "MATHS"), line("y", 80.0, 40, 10, "ART"), line("z", 80.0, 16, 4, "LAW"))
+        listOf(SortMode.Portal, SortMode.LowToHigh, SortMode.HighToLow).forEach {
+            assertEquals(it.name, listOf("x", "y", "z"), samePercent.ids(it))
+        }
+
+        // x, z and v are at or above 75 and need 0, y and w both need 10
+        val sameNeed = listOf(
+            line("x", 80.0, 8, 2, "MATHS"),
+            line("y", 50.0, 5, 5, "LAW"),
+            line("z", 95.0, 19, 1, "ART"),
+            line("w", 33.3, 2, 4, "BIO"),
+            line("v", 75.0, 3, 1, "ZOO"),
+        )
+        assertEquals(listOf("y", "w", "x", "z", "v"), sameNeed.ids(SortMode.ClassesNeeded))
+    }
+
+    @Test
+    fun `classes needed puts uncounted subjects between counted and blank ones`() {
+        val failed = SubjectLine(
+            SubjectAttendance("err", title = "err", practicalPercent = 40.0),
+            Resource(error = RuntimeException(), checked = true),
+        )
+        val lines = listOf(line("u"), failed, line("ok", 80.0, 8, 2), line("empty", 20.0), line("low", 50.0, 5, 5))
+        assertEquals(listOf("low", "ok", "err", "empty", "u"), lines.ids(SortMode.ClassesNeeded))
+    }
+
+    @Test
+    fun `a target of 100 ties every subject with a miss`() {
+        val lines = listOf(line("full", 100.0, 4), line("one", 90.0, 9, 1), line("pct", 50.0), line("many", 50.0, 5, 5))
+        assertEquals(listOf("one", "many", "full", "pct"), lines.ids(SortMode.ClassesNeeded, target = 100))
+    }
+
+    @Test
+    fun `empty and all blank lists come through unchanged`() {
+        val blank = listOf(line("u1", name = "ZOOLOGY"), line("u2", 0.0, name = "ART"))
+        SortMode.entries.forEach {
+            assertEquals(it.name, emptyList<String>(), emptyList<SubjectLine>().ids(it))
+            assertEquals(it.name, listOf("u1", "u2"), blank.ids(it))
+        }
     }
 }
