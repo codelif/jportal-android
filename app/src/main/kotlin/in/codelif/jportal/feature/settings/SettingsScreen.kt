@@ -99,7 +99,11 @@ fun SettingsScreen() {
     val updateCheck by prefs.updateCheckState.collectAsState()
     val timeline by prefs.timelineState.collectAsState()
     val lowAttendance by prefs.lowAttendanceState.collectAsState()
-    val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) graph.reminders.set(true) }
+    val notifyContext = androidx.compose.ui.platform.LocalContext.current
+    val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) graph.reminders.set(true)
+        else android.widget.Toast.makeText(notifyContext, "Allow notifications for this app in system settings", android.widget.Toast.LENGTH_LONG).show()
+    }
     var editTarget by remember { mutableStateOf(false) }
     var showWidgetHelp by remember { mutableStateOf(false) }
     var confirmOut by remember { mutableStateOf(false) }
