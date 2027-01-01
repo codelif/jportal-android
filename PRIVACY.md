@@ -21,6 +21,7 @@ Nothing is sent to the developer. The app has no analytics, no ads, no crash rep
 
 - Your portal session, encrypted with a key held in the Android Keystore that can't be copied off the phone.
 - A copy of your portal data, so the app works offline.
+- If you turn on low attendance reminders, which subjects you were already told about. This is cleared when you sign out.
 - Your settings, like theme and target attendance, and the batch and electives you picked in the planner.
 - The planner's timetable.
 

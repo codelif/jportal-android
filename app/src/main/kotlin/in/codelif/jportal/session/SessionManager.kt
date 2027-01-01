@@ -118,6 +118,15 @@ class SessionManager(private val store: SessionStore, val transport: Transport, 
         }
     }
 
+    /** for background work: never renews and never raises the sheet */
+    suspend fun <T> callIfFresh(block: suspend (Portal) -> T): T = withContext(Dispatchers.Default) {
+        val s = session?.takeIf { fresh(it) && !Demo.owns(it) } ?: throw SignInRequired()
+        val value = block(Portal(s, transport))
+        // signed out meanwhile, don't let the answer back into the cache
+        if (session?.token != s.token) throw SignInRequired()
+        value
+    }
+
     private companion object {
         val MARGIN: Duration = Duration.ofSeconds(90)
         const val REAUTH_TIMEOUT = 30_000L

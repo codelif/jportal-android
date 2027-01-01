@@ -1,6 +1,9 @@
 package `in`.codelif.jportal.feature.settings
 
+import android.Manifest
 import android.content.ComponentName
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -95,6 +98,8 @@ fun SettingsScreen() {
     val icon by prefs.iconState.collectAsState()
     val updateCheck by prefs.updateCheckState.collectAsState()
     val timeline by prefs.timelineState.collectAsState()
+    val lowAttendance by prefs.lowAttendanceState.collectAsState()
+    val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) graph.reminders.set(true) }
     var editTarget by remember { mutableStateOf(false) }
     var showWidgetHelp by remember { mutableStateOf(false) }
     var confirmOut by remember { mutableStateOf(false) }
@@ -130,6 +135,13 @@ fun SettingsScreen() {
         item("att") {
             Group {
                 row { Entry(R.drawable.ic_flag, "Attendance goal", "$target%") { editTarget = true } }
+                row {
+                    Toggle("Low attendance reminders", "Checks once a day on unmetered networks", lowAttendance) { on ->
+                        // already granted comes straight back without a dialog
+                        if (on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        else graph.reminders.set(on)
+                    }
+                }
                 row {
                     Entry(R.drawable.ic_widget_add, "Add widget to home screen", null) {
                         showWidgetHelp = !requestAttendanceWidget(context)
