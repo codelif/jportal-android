@@ -7,6 +7,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import `in`.codelif.jportal.data.Cache
 import `in`.codelif.jportal.data.CalendarSync
 import `in`.codelif.jportal.demo.Demo
+import `in`.codelif.jportal.reminder.Reminders
 import `in`.codelif.jportal.data.Prefs
 import `in`.codelif.jportal.data.Repository
 import `in`.codelif.jportal.data.TimetableSource
@@ -28,6 +29,7 @@ class AppGraph(context: Context, demo: Boolean = BuildConfig.DEMO) {
     val sessions = SessionManager(SessionStore(context), transport, if (demo) Demo.session else null)
     val cache: Cache = Cache(context) { widgets.cacheChanged(it) }
     val repo = Repository(cache, sessions, scope) { !this.demo }
+    val reminders = Reminders(context.applicationContext, prefs)
     val updates = Updates(context, scope, prefs)
     val calendar = CalendarSync(context, prefs, repo, scope)
     val timetable = TimetableSource(context, scope) { if (this.demo) Demo.timetable else null }
@@ -45,6 +47,7 @@ class AppGraph(context: Context, demo: Boolean = BuildConfig.DEMO) {
 
     fun signOut() {
         calendar.forget()
+        reminders.forget()
         sessions.signOut()
         repo.wipe()
         prefs.clearAccountBits()
@@ -64,6 +67,8 @@ class JPortalApp : Application() {
         super.onCreate()
         val fresh = BuildConfig.DEMO && !getDatabasePath("cache.db").exists()
         graph = AppGraph(this)
+        // a restored backup has the setting but no job
+        graph.reminders.sync()
         if (fresh) Demo.seed(graph.cache)
     }
 }

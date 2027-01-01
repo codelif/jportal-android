@@ -45,6 +45,7 @@ class Prefs(context: Context) {
     private val calendar = Pref<Long?>("cal_id", null, { k, _ -> sp.getLong(k, -1).takeIf { it >= 0 } }, { k, v -> if (v == null) remove(k) else putLong(k, v) })
     private val calDenied = Pref("cal_denied", false, { k, d -> sp.getBoolean(k, d) }, { k, v -> putBoolean(k, v) })
     private val updateCheck = Pref("update_check", false, { k, d -> sp.getBoolean(k, d) }, { k, v -> putBoolean(k, v) })
+    private val lowAttendance = Pref("low_attendance", false, { k, d -> sp.getBoolean(k, d) }, { k, v -> putBoolean(k, v) })
     private val plannerBatch = Pref<String?>("planner_batch", null, { k, d -> sp.getString(k, d) }, { k, v -> putString(k, v) })
     private val electives = Pref<Map<String, Map<String, Set<String>>>>(
         "planner_electives", emptyMap(),
@@ -76,6 +77,8 @@ class Prefs(context: Context) {
     /** phase key to category to the elective subjects picked. a phase missing here was never set, so it gets prefilled */
     val electivesState get() = electives.state
     val timelineState get() = timeline.state
+    /** daily reminder for subjects under the target, off until someone turns it on */
+    val lowAttendanceState get() = lowAttendance.state
 
     fun setThemeMode(v: ThemeMode) = themeMode.set(v)
     fun setPalette(v: Palette) = palette.set(v)
@@ -91,6 +94,7 @@ class Prefs(context: Context) {
     fun setUpdateCheck(v: Boolean) = updateCheck.set(v)
     fun setPlannerBatch(key: String?) = plannerBatch.set(key)
     fun setElectives(phase: String, picks: Map<String, Set<String>>) = electives.set(electives.state.value + (phase to picks))
+    fun setLowAttendance(v: Boolean) = lowAttendance.set(v)
     fun setTimeline(v: Boolean) = timeline.set(v)
 
     fun clearAccountBits() {

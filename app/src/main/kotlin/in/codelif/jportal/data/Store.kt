@@ -73,6 +73,22 @@ class Store<T>(
         }.also { inflight = it }
     }
 
+    /** one try with the session as it is. kept apart from [refresh] so the ui never joins a call that can't renew */
+    suspend fun refreshQuietly() {
+        loadDisk()
+        val age = state.value.fetchedAt?.let { System.currentTimeMillis() - it }
+        if (!live() || (age != null && age < maxAgeMs)) return
+        try {
+            val value = limiter.withPermit { sessions.callIfFresh(fetch) }
+            val now = System.currentTimeMillis()
+            withContext(Dispatchers.IO) { cache.put(key, Transport.json.encodeToString(serializer, value), now) }
+            _state.update { it.copy(data = value, fetchedAt = now, error = null, checked = true) }
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            DebugLog.record(key.substringBefore(':'), e)
+        }
+    }
+
     suspend fun await(force: Boolean = false): Resource<T> {
         refresh(force).join()
         return state.value
